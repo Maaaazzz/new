@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProofOps AI – Universal Work Quality Verification Platform</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- AUTHENTICATION PORTAL -->
+  <div id="authScreen" class="auth-shell">
+    <div class="auth-hero">
+      <div class="brand-lockup">
+        <div class="brand-icon">
+          <svg viewBox="0 0 64 64" width="38" height="38">
+            <path d="M32 8L12 17v15c0 12.2 8.5 23.4 20 26.2C43.5 55.4 52 44.2 52 32V17L32 8z" fill="#0D9488"/>
+            <path d="M24 33l5 5 12-12" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ProofOps AI</h1>
+          <p class="tagline">Don't just say the work is done — assess its quality with evidence.</p>
+        </div>
+      </div>
+      <div class="hero-pillars">
+        <div class="pillar"><strong>Universal Multi-Industry</strong><span>Configure any category, checklist, standard, sensor &amp; scoring rule dynamically.</span></div>
+        <div class="pillar"><strong>AI + OpenCV Evidence</strong><span>Clarity checks, perceptual duplicate detection, before/after comparison &amp; Vision API support.</span></div>
+        <div class="pillar"><strong>ESP32 &amp; ESP32-CAM IoT</strong><span>Real-time authenticated telemetry ingestion with threshold alerts &amp; simulation mode.</span></div>
+        <div class="pillar"><strong>Supervisor &amp; PDF Audit</strong><span>Human-in-the-loop approvals, round-based rework history, and ReportLab PDF reports.</span></div>
+      </div>
+    </div>
+
+    <div class="auth-cards">
+      <div class="card auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-auth="login">Sign In</button>
+          <button class="auth-tab" data-auth="register">Register Company</button>
+          <button class="auth-tab" data-auth="forgot">Reset Password</button>
+        </div>
+
+        <form id="loginForm" class="auth-panel">
+          <label>Work Email</label>
+          <input id="loginEmail" type="email" required placeholder="admin@apex.example" />
+          <label>Password</label>
+          <input id="loginPass" type="password" required placeholder="Enter password" />
+          <button type="submit" class="btn btn-teal btn-block">Sign In to Workspace</button>
+
+          <div class="demo-box">
+            <div class="muted small">Seeded Demo Accounts (<code>seed_data.py</code>):</div>
+            <div class="demo-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillDemo('admin@apex.example','Admin@123')">Admin</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillDemo('supervisor@apex.example','Super@123')">Supervisor</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="fillDemo('tech@apex.example','Tech@123')">Technician</button>
+            </div>
+          </div>
+        </form>
+
+        <form id="registerForm" class="auth-panel hidden">
+          <div class="grid-2">
+            <div><label>Company Name *</label><input id="regCompany" required placeholder="Acme Industrial Services" /></div>
+            <div><label>Industry Focus</label><input id="regIndustry" placeholder="Electrical, Manufacturing, IT" /></div>
+          </div>
+          <div class="grid-2">
+            <div><label>Admin Full Name *</label><input id="regAdminName" required placeholder="Full Name" /></div>
+            <div><label>Contact Phone</label><input id="regPhone" placeholder="+1-555-0100" /></div>
+          </div>
+          <label>Admin &amp; Contact Email *</label>
+          <input id="regEmail" type="email" required placeholder="admin@company.com" />
+          <label>Admin Password (min 6 chars) *</label>
+          <input id="regPass" type="password" required minlength="6" placeholder="Password" />
+          <button type="submit" class="btn btn-navy btn-block">Create Company Workspace</button>
+        </form>
+
+        <div id="forgotForm" class="auth-panel hidden">
+          <label>Account Email</label>
+          <input id="fpEmail" type="email" placeholder="user@company.com" />
+          <button type="button" class="btn btn-navy btn-block" onclick="handleForgotCode()">Send Reset Code</button>
+          <div id="fpStep2" class="hidden" style="margin-top:12px;">
+            <label>Reset Code</label>
+            <input id="fpCode" placeholder="8-char code" />
+            <label>New Password</label>
+            <input id="fpNewPass" type="password" minlength="6" placeholder="New password" />
+            <button type="button" class="btn btn-teal btn-block" onclick="handleResetPassword()">Update Password</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <svg viewBox="0 0 64 64" width="28" height="28">
+          <path d="M32 8L12 17v15c0 12.2 8.5 23.4 20 26.2C43.5 55.4 52 44.2 52 32V17L32 8z" fill="#0D9488"/>
+          <path d="M24 33l5 5 12-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="sb-title">ProofOps AI</div>
+          <div id="sbCompany" class="sb-sub">Workspace</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" data-view="dashboard">Dashboard</button>
+        <button class="nav-item" data-view="workOrders">Work Orders</button>
+        <button class="nav-item" data-view="reworks">Rework Management</button>
+        <button class="nav-item" data-view="categories">Work Categories</button>
+        <button class="nav-item" data-view="checklists">Checklist Builder</button>
+        <button class="nav-item" data-view="iot">IoT &amp; ESP32</button>
+        <button class="nav-item" data-view="reports">PDF Reports</button>
+        <button class="nav-item admin-only" data-view="organization">Organization &amp; Users</button>
+        <button class="nav-item" data-view="notifications">Notifications <span id="notifCountPill" class="pill-count hidden">0</span></button>
+        <button class="nav-item" data-view="profile">Profile &amp; Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="roleSwitchWrap" class="hidden" style="margin-bottom:10px;">
+          <label style="color:#94A3B8;font-size:11px;">Workspace Role View</label>
+          <select id="roleViewSelect" onchange="switchRoleView(this.value)"></select>
+        </div>
+        <a href="/docs" target="_blank" class="btn btn-ghost btn-sm btn-block" style="text-align:center;text-decoration:none;margin-bottom:6px;">API Swagger Docs</a>
+        <button class="btn btn-danger btn-sm btn-block" onclick="logout()">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">Dashboard</h2>
+          <div id="pageSubtitle" class="muted small">Live work verification metrics</div>
+        </div>
+        <div class="topbar-right">
+          <span id="healthBadge" class="badge badge-ok">API Connected</span>
+          <span id="userChip" class="user-chip"></span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section">
+          <div id="dashboardKpis" class="kpi-grid"></div>
+          <div id="adminChartsGrid" class="charts-grid hidden">
+            <div class="card"><h3>Work Completion Status</h3><div id="chartCompletion"></div></div>
+            <div class="card"><h3>Quality Score Distribution</h3><div id="chartScoreDist"></div></div>
+            <div class="card"><h3>Department Performance</h3><div id="chartDeptPerf"></div></div>
+            <div class="card"><h3>Work Category Performance</h3><div id="chartCatPerf"></div></div>
+            <div class="card"><h3>Monthly Verification Trends</h3><div id="chartMonthly"></div></div>
+            <div class="card"><h3>Rework Trends</h3><div id="chartRework"></div></div>
+          </div>
+          <div id="supPendingCard" class="card hidden">
+            <h3>Work Orders Awaiting Supervisor Review</h3>
+            <div id="supPendingTable"></div>
+          </div>
+          <div id="supPerfCard" class="card hidden">
+            <h3>Technician Performance Leaderboard</h3>
+            <div id="supTechPerfTable"></div>
+          </div>
+          <div id="techOrdersCard" class="card hidden">
+            <h3>My Assigned Work Orders</h3>
+            <div id="techOrdersTable"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Recent Audit Trail</h3>
+              <button class="btn btn-ghost btn-sm" onclick="loadDashboardView()">Refresh</button>
+            </div>
+            <div id="dashboardAudit"></div>
+          </div>
+        </section>
+
+        <!-- WORK ORDERS VIEW -->
+        <section id="view-workOrders" class="view-section hidden">
+          <div id="createWoCard" class="card hidden">
+            <div class="card-head">
+              <h3>Create Work Order</h3>
+              <button class="btn btn-ghost btn-sm" onclick="toggleElement('createWoFormWrap')">Toggle Form</button>
+            </div>
+            <form id="createWoFormWrap" class="hidden" onsubmit="createWorkOrder(event)">
+              <div class="grid-3">
+                <div><label>Work Category *</label><select id="woCategory" required></select></div>
+                <div><label>Department</label><select id="woDept"></select></div>
+                <div><label>Asset / Equipment</label><select id="woAsset"></select></div>
+              </div>
+              <div class="grid-4">
+                <div><label>Title *</label><input id="woTitle" required placeholder="Inspect Equipment / Site" /></div>
+                <div><label>Priority</label>
+                  <select id="woPriority">
+                    <option value="medium">Medium</option><option value="high">High</option>
+                    <option value="critical">Critical</option><option value="low">Low</option>
+                  </select>
+                </div>
+                <div><label>Start Date</label><input id="woStart" type="date" /></div>
+                <div><label>Due Date</label><input id="woDue" type="date" /></div>
+              </div>
+              <div class="grid-2">
+                <div><label>Assign Technician</label><select id="woTech"></select></div>
+                <div><label>Assign Supervisor</label><select id="woSup"></select></div>
+              </div>
+              <label>Description</label>
+              <textarea id="woDesc" rows="2" placeholder="Work scope, safety conditions, site location"></textarea>
+              <button type="submit" class="btn btn-teal">Create Work Order</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Work Orders</h3>
+              <div class="inline-actions" style="flex-wrap:wrap;">
+                <input id="woSearchInput" placeholder="Search code, title, category..." style="width:220px;margin:0;" oninput="debouncedWoSearch()" />
+                <select id="woPriorityFilter" style="width:140px;margin:0;" onchange="loadWorkOrdersView()">
+                  <option value="">All Priorities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div id="woStatusFilters" class="filter-pills" style="margin-bottom:12px;"></div>
+            <div id="woTableWrap"></div>
+          </div>
+
+          <div id="woDetailWrap" class="hidden"></div>
+        </section>
+
+        <!-- REWORK MANAGEMENT VIEW -->
+        <section id="view-reworks" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <h3>Rework Requests &amp; Resubmissions</h3>
+              <button class="btn btn-ghost btn-sm" onclick="loadReworksView()">Refresh</button>
+            </div>
+            <div id="reworksListWrap"></div>
+          </div>
+        </section>
+
+        <!-- WORK CATEGORIES VIEW -->
+        <section id="view-categories" class="view-section hidden">
+          <div id="categoryBuilderCard" class="card hidden">
+            <div class="card-head">
+              <h3 id="catFormHeading">Create Universal Work Category</h3>
+              <button type="button" id="catCancelEditBtn" class="btn btn-ghost btn-sm hidden" onclick="cancelEditCategory()">Cancel Edit</button>
+            </div>
+            <form id="categoryForm" onsubmit="saveWorkCategory(event)">
+              <div class="grid-3">
+                <div><label>Category Name *</label><input id="catName" required placeholder="e.g. Hydraulic Press QA" /></div>
+                <div><label>Industry *</label><select id="catIndustry"></select></div>
+                <div><label>Or Custom Industry</label><input id="catCustomIndustry" placeholder="Optional new industry" /></div>
+              </div>
+              <div class="grid-4">
+                <div><label>Department</label><select id="catDept"></select></div>
+                <div><label>Work Type *</label><input id="catWorkType" required placeholder="Inspection / Repair / Install" /></div>
+                <div><label>Default Asset Name</label><input id="catAssetName" placeholder="e.g. Hydraulic Press" /></div>
+                <div><label>Min Score (0-100)</label><input id="catMinScore" type="number" min="0" max="100" value="75" /></div>
+              </div>
+              <div class="grid-2">
+                <div><label>Work Instructions</label><textarea id="catInstr" rows="2" placeholder="Step-by-step instructions"></textarea></div>
+                <div><label>Expected Results</label><textarea id="catExpected" rows="2" placeholder="Pass criteria and cleanliness standards"></textarea></div>
+              </div>
+              <div class="grid-3">
+                <div>
+                  <label>Required Measurements (1 per line: key,unit,min,max)</label>
+                  <textarea id="catMeas" rows="2" placeholder="torque,Nm,40,65&#10;vibration_mm_s,mm/s,0,4.5"></textarea>
+                </div>
+                <div>
+                  <label>Required IoT Sensors (1 per line: key,unit,min,max)</label>
+                  <textarea id="catSensor" rows="2" placeholder="pressure,PSI,40,80&#10;temperature,C,15,65"></textarea>
+                </div>
+                <div>
+                  <label>Scoring Weights (6 comma-vals = <span id="catWeightSum">100</span>/100)</label>
+                  <input id="catWeights" value="20,20,20,15,10,15" oninput="updateCatWeightHint()" />
+                  <div class="muted small">Order: Image, Checklist, Visual AI, Meas, Instr, Completeness</div>
+                </div>
+              </div>
+              <div class="checkbox-row">
+                <label class="cb"><input type="checkbox" id="catReqBefore" checked /> Require Before Photo</label>
+                <label class="cb"><input type="checkbox" id="catReqDuring" /> Require During Photo</label>
+                <label class="cb"><input type="checkbox" id="catReqAfter" checked /> Require After Photo</label>
+                <label class="cb"><input type="checkbox" id="catSupReq" checked /> Supervisor Approval Required</label>
+                <label class="cb"><input type="checkbox" id="catMandChk" /> Mandatory: All Checklist Pass</label>
+                <label class="cb"><input type="checkbox" id="catMandIot" /> Mandatory: IoT In Range</label>
+                <label class="cb"><input type="checkbox" id="catMandMeas" /> Mandatory: Measurements In Range</label>
+              </div>
+              <button type="submit" id="catSaveBtn" class="btn btn-teal">Save Work Category</button>
+            </form>
+          </div>
+          <div id="catStandardsCard" class="card hidden"></div>
+          <div class="card">
+            <h3>Configured Universal Work Categories</h3>
+            <div id="categoriesListWrap"></div>
+          </div>
+        </section>
+
+        <!-- CHECKLIST BUILDER VIEW -->
+        <section id="view-checklists" class="view-section hidden">
+          <div id="checklistBuilderCard" class="card hidden">
+            <div class="card-head">
+              <h3 id="chkFormHeading">Build Dynamic Checklist Template</h3>
+              <button type="button" id="chkCancelEditBtn" class="btn btn-ghost btn-sm hidden" onclick="cancelEditChecklist()">Cancel Edit</button>
+            </div>
+            <div class="grid-3">
+              <div><label>Work Category *</label><select id="chkCatSelect"></select></div>
+              <div><label>Checklist Title *</label><input id="chkTitle" placeholder="Quality & Safety Verification" /></div>
+              <div><label>Description</label><input id="chkDesc" placeholder="Applicable inspection notes" /></div>
+            </div>
+            <div class="subcard">
+              <div class="grid-4">
+                <div><label>Item Name *</label><input id="chkItemName" placeholder="e.g. Lockout/Tagout verified" /></div>
+                <div><label>Field Type</label>
+                  <select id="chkItemType">
+                    <option value="yes_no">Yes / No</option><option value="pass_fail">Pass / Fail</option>
+                    <option value="numeric">Numeric</option><option value="dropdown">Dropdown</option>
+                    <option value="text">Text</option><option value="image">Image Evidence</option>
+                    <option value="datetime">Date &amp; Time</option><option value="notes">Notes</option>
+                  </select>
+                </div>
+                <div><label>Expected / Options / Min..Max</label><input id="chkItemSpec" placeholder="yes OR 40..80 OR A,B" /></div>
+                <div><label>Unit (if numeric)</label><input id="chkItemUnit" placeholder="PSI / V / C" /></div>
+              </div>
+              <div class="grid-3" style="align-items:center;">
+                <div><label>Item Description</label><input id="chkItemDesc" placeholder="Guidance shown to technician" /></div>
+                <div><label>Acceptance Criteria</label><input id="chkItemAccept" placeholder="Pass rule for inspector" /></div>
+                <div><label class="cb" style="margin-top:14px;"><input type="checkbox" id="chkItemReq" checked /> Mandatory / Required Item</label></div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="addDraftChecklistItem()">+ Add Item</button>
+              <button type="button" id="chkSaveBtn" class="btn btn-teal btn-sm" onclick="saveChecklistTemplate()">Save Checklist Template</button>
+              <ul id="draftChecklistItems" class="simple-list"></ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Configured Checklists</h3>
+              <select id="chkFilterCat" style="width:240px;margin:0;" onchange="loadChecklistsView()"></select>
+            </div>
+            <div id="checklistsListWrap"></div>
+          </div>
+        </section>
+
+        <!-- IOT & ESP32 VIEW -->
+        <section id="view-iot" class="view-section hidden">
+          <div class="card">
+            <h3>Register ESP32 / ESP32-CAM Device</h3>
+            <form onsubmit="registerIoTDevice(event)">
+              <div class="grid-4">
+                <div><label>Device UID *</label><input id="iotUid" required placeholder="ESP32-NODE-01" /></div>
+                <div><label>Device Name *</label><input id="iotName" required placeholder="Switchgear Sensor Node" /></div>
+                <div><label>Device Type</label>
+                  <select id="iotType"><option value="esp32">ESP32 Wi-Fi Node</option><option value="esp32_cam">ESP32-CAM Vision</option></select>
+                </div>
+                <div><label>Link Work Order</label><select id="iotWoLink"></select></div>
+              </div>
+              <div class="grid-4">
+                <div><label>Sensor Key</label><input id="iotSKey" value="temperature" /></div>
+                <div><label>Unit</label><input id="iotSUnit" value="C" /></div>
+                <div><label>Min Acceptable</label><input id="iotSMin" type="number" step="any" value="15" /></div>
+                <div><label>Max Acceptable</label><input id="iotSMax" type="number" step="any" value="60" /></div>
+              </div>
+              <button type="submit" class="btn btn-teal">Register ESP32 Device</button>
+            </form>
+            <div id="iotTokenAlert" class="alert-box hidden"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Registered IoT Devices &amp; Live Latest Values</h3>
+              <div class="inline-actions">
+                <label class="cb"><input type="checkbox" id="iotAutoPoll" onchange="toggleIoTAutoPoll()" /> Live Auto-Refresh (5s)</label>
+                <button class="btn btn-ghost btn-sm" onclick="loadIoTView()">Refresh</button>
+              </div>
+            </div>
+            <div id="iotDevicesWrap"></div>
+            <div id="iotSensorEditorWrap" class="hidden" style="margin-top:12px;"></div>
+            <div id="iotCustomSimWrap" class="hidden" style="margin-top:12px;"></div>
+          </div>
+          <div class="card">
+            <h3>Sensor Reading History</h3>
+            <div id="iotReadingsWrap"></div>
+          </div>
+        </section>
+
+        <!-- PDF REPORTS VIEW -->
+        <section id="view-reports" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <h3>Quality Verification PDF Reports</h3>
+              <div class="inline-actions">
+                <select id="reportWoSelect" style="width:260px;margin:0;"></select>
+                <button class="btn btn-teal btn-sm" onclick="generateSelectedReport()">Generate PDF</button>
+              </div>
+            </div>
+            <div id="reportsListWrap"></div>
+          </div>
+        </section>
+
+        <!-- ORGANIZATION & ASSETS VIEW -->
+        <section id="view-organization" class="view-section hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Company Profile</h3>
+              <form onsubmit="updateCompanyProfile(event)">
+                <label>Company Name</label><input id="orgCompName" required />
+                <label>Industry Focus</label><input id="orgCompInd" />
+                <label>Address</label><input id="orgCompAddr" />
+                <label>Contact Email</label><input id="orgCompEmail" type="email" required />
+                <label>Contact Phone</label><input id="orgCompPhone" />
+                <button type="submit" class="btn btn-teal">Save Company Info</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Industries &amp; Departments</h3>
+              <form onsubmit="addIndustry(event)" class="inline-form">
+                <input id="newIndName" placeholder="Add custom industry..." required />
+                <button type="submit" class="btn btn-navy btn-sm">Add Industry</button>
+              </form>
+              <div id="orgIndustriesWrap" class="chip-wrap"></div>
+              <hr />
+              <form onsubmit="addDepartment(event)" class="inline-form">
+                <input id="newDeptName" placeholder="Add department..." required />
+                <button type="submit" class="btn btn-teal btn-sm">Add Dept</button>
+              </form>
+              <div id="orgDeptsWrap" class="chip-wrap"></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h3>Assets &amp; Equipment</h3>
+              <form onsubmit="addAsset(event)">
+                <div class="grid-3">
+                  <div><label>Asset ID *</label><input id="newAssetCode" required placeholder="PMP-101" /></div>
+                  <div><label>Name *</label><input id="newAssetName" required placeholder="Booster Pump" /></div>
+                  <div><label>Location</label><input id="newAssetLoc" placeholder="Bay 3" /></div>
+                </div>
+                <button type="submit" class="btn btn-teal btn-sm">Register Asset</button>
+              </form>
+              <div id="orgAssetsWrap" style="margin-top:10px;"></div>
+            </div>
+            <div class="card">
+              <h3>Company Users &amp; Access</h3>
+              <form onsubmit="addUser(event)">
+                <div class="grid-2">
+                  <div><label>Full Name *</label><input id="newUsrName" required /></div>
+                  <div><label>Email *</label><input id="newUsrEmail" type="email" required /></div>
+                </div>
+                <div class="grid-3">
+                  <div><label>Password *</label><input id="newUsrPass" type="password" required minlength="6" /></div>
+                  <div><label>Role</label><select id="newUsrRole"><option value="technician">Technician</option><option value="supervisor">Supervisor</option><option value="admin">Admin</option></select></div>
+                  <div><label>Department</label><select id="newUsrDept"></select></div>
+                </div>
+                <button type="submit" class="btn btn-teal btn-sm">Create User</button>
+              </form>
+              <div id="orgUsersWrap" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NOTIFICATIONS VIEW -->
+        <section id="view-notifications" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <h3>Notifications</h3>
+              <div class="inline-actions">
+                <button class="btn btn-teal btn-sm" onclick="markAllNotificationsRead()">Mark All Read</button>
+                <button class="btn btn-ghost btn-sm" onclick="loadNotificationsView()">Refresh</button>
+              </div>
+            </div>
+            <div id="notificationsListWrap"></div>
+          </div>
+        </section>
+
+        <!-- PROFILE & SETTINGS VIEW -->
+        <section id="view-profile" class="view-section hidden">
+          <div class="grid-2">
+            <div class="card">
+              <h3>My Profile</h3>
+              <form onsubmit="updateMyProfile(event)">
+                <label>Full Name</label><input id="profName" required />
+                <label>Phone</label><input id="profPhone" />
+                <label>Email</label><input id="profEmail" disabled />
+                <label>Assigned Role</label><input id="profRole" disabled />
+                <button type="submit" class="btn btn-teal">Save Profile</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Backend Server &amp; Environment Settings</h3>
+              <p class="muted small">Leave blank to use same-origin proxy (<code>/api/v1</code>), or enter a custom backend URL (e.g. <code>http://127.0.0.1:8000</code>).</p>
+              <label>Backend API Base URL</label>
+              <input id="settingsApiUrl" placeholder="Same-origin proxy (http://127.0.0.1:8000)" />
+              <div class="inline-actions">
+                <button class="btn btn-teal btn-sm" onclick="saveBackendSettings()">Save URL</button>
+                <button class="btn btn-navy btn-sm" onclick="checkSystemHealth()">Test Backend Health</button>
+              </div>
+              <pre id="healthOutput" class="code-box"></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="imgModal" class="modal-backdrop hidden" onclick="closeImgModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="card-head" style="margin-bottom:6px;">
+        <b id="imgModalTitle">Evidence Preview</b>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeImgModal()">Close</button>
+      </div>
+      <img id="imgModalSrc" src="" alt="Full Evidence Preview" />
+    </div>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

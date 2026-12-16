@@ -1,0 +1,9 @@
+{
+  "name": "proofops-ai-frontend",
+  "version": "1.0.0",
+  "description": "ProofOps AI Web Frontend (served at http://127.0.0.1:3000 with backend API proxy)",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  }
+}
